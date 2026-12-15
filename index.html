@@ -1,0 +1,1394 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Dashboard Medic Home</title>
+
+<!-- Tailwind (CDN jsDelivr) -->
+<script src="https://fastly.jsdelivr.net/npm/@tailwindcss/browser@4"></script>
+<!-- Fuentes -->
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+
+<style>
+  /* ============ TOKENS DE DISEÑO ============ */
+  :root{
+    --bg:#f8f8fa;            /* blanco suave / apagado de fondo */
+    --card:#ffffff;
+    --line:#e6e9f1;
+    --blue:#1e56b8;          /* azul corporativo */
+    --blue-dark:#163e86;
+    --blue-soft:#e9f1fc;
+    --red:#d93b4a;           /* rojo corporativo */
+    --red-dark:#b52b39;
+    --red-soft:#fdeced;
+    --green:#1f9d63;
+    --green-soft:#e7f6ef;
+    --ink:#202835;
+    --muted:#5d6878;
+  }
+  html,body{background:var(--bg);color:var(--ink);font-family:"Plus Jakarta Sans",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:1rem;box-shadow:0 1px 3px rgba(20,40,80,.06);}
+  .sec-title{font-weight:700;font-size:1.02rem;color:var(--ink);display:flex;align-items:center;gap:.5rem;}
+  .chip{display:inline-flex;align-items:center;gap:.35rem;padding:.25rem .65rem;border-radius:9999px;font-size:.75rem;font-weight:600;}
+  .chip-blue{background:var(--blue-soft);color:var(--blue-dark);}
+  .chip-red{background:var(--red-soft);color:var(--red-dark);}
+  .chip-green{background:var(--green-soft);color:var(--green);}
+  .chip-gray{background:#eef0f5;color:var(--muted);}
+  /* KPIs y agenda próxima */
+  .kpi-card{position:relative;overflow:hidden;}
+  .kpi-ic{width:36px;height:36px;border-radius:.8rem;display:flex;align-items:center;justify-content:center;font-size:1.05rem;flex:none;}
+  .up-item{display:flex;gap:.7rem;align-items:center;padding:.65rem .8rem;border:1px solid var(--line);border-radius:.85rem;background:#fff;}
+  .up-dot{width:10px;height:10px;border-radius:9999px;flex:none;margin-top:3px;}
+  .up-time{font-weight:800;font-size:.78rem;color:var(--blue-dark);min-width:72px;}
+  .news-card{border-left:4px solid var(--blue);}
+  .btn{display:inline-flex;align-items:center;gap:.4rem;font-weight:600;font-size:.85rem;border-radius:.65rem;padding:.55rem .95rem;cursor:pointer;border:1px solid transparent;transition:.15s;}
+  .btn-blue{background:var(--blue);color:#fff;}
+  .btn-blue:hover{background:var(--blue-dark);}
+  .btn-red{background:var(--red);color:#fff;}
+  .btn-red:hover{background:var(--red-dark);}
+  .btn-ghost{background:#fff;color:var(--blue-dark);border-color:var(--line);}
+  .btn-ghost:hover{background:var(--blue-soft);}
+  .seg{display:inline-flex;background:#eef0f6;border-radius:.7rem;padding:.25rem;gap:.25rem;}
+  .seg button{padding:.35rem .85rem;border-radius:.55rem;font-size:.8rem;font-weight:600;color:var(--muted);cursor:pointer;}
+  .seg button.on{background:#fff;color:var(--blue-dark);box-shadow:0 1px 2px rgba(20,40,80,.12);}
+  .slot{display:flex;align-items:center;justify-content:space-between;gap:.6rem;width:100%;text-align:left;border-radius:.6rem;padding:.5rem .7rem;font-size:.82rem;border:1px solid transparent;}
+  .slot-free{background:var(--green-soft);color:#146c44;cursor:pointer;}
+  .slot-free:hover{border-color:var(--green);}
+  .slot-busy{background:var(--red-soft);color:var(--red-dark);cursor:default;}
+  .tile-dash{border:1.5px dashed #c9cfdd;border-radius:1rem;background:#fbfbfd;}
+  .modal-bg{position:fixed;inset:0;background:rgba(25,35,60,.45);display:none;align-items:center;justify-content:center;z-index:50;padding:1rem;}
+  .modal-bg.open{display:flex;}
+  .modal{background:#fff;border-radius:1.1rem;width:100%;max-width:560px;max-height:90vh;overflow:auto;box-shadow:0 20px 60px rgba(10,25,60,.25);}
+  .field label{display:block;font-size:.75rem;font-weight:600;color:var(--muted);margin-bottom:.25rem;}
+  .field input,.field select,.field textarea{width:100%;border:1px solid var(--line);border-radius:.6rem;padding:.55rem .7rem;font-size:.85rem;background:#fff;}
+  .field input:focus,.field select:focus,.field textarea:focus{outline:2px solid var(--blue-soft);border-color:var(--blue);}
+  #toast{position:fixed;left:50%;bottom:1.5rem;transform:translateX(-50%) translateY(20px);opacity:0;transition:.25s;z-index:60;background:var(--ink);color:#fff;padding:.65rem 1.1rem;border-radius:.7rem;font-size:.85rem;font-weight:600;pointer-events:none;}
+  #toast.show{opacity:1;transform:translateX(-50%) translateY(0);}
+  .bday-avatar{width:44px;height:44px;border-radius:9999px;display:flex;align-items:center;justify-content:center;font-weight:700;color:#fff;flex:none;}
+  .week-table th,.week-table td{border:1px solid var(--line);padding:.5rem;vertical-align:top;font-size:.78rem;}
+  .legend-dot{width:.65rem;height:.65rem;border-radius:9999px;display:inline-block;}
+  /* TV / pantallas grandes */
+  @media (min-width:1600px){ main{max-width:1720px;} }
+  /* TV / pantallas grandes */
+  #slideWelcome{display:none;}
+  .tv-mode main{display:block !important; max-width:1480px; padding:1rem 1.5rem;}
+  .tv-mode main > section{display:none; min-height:calc(100vh - 180px); overflow:auto;}
+  .tv-mode main > section.active-slide{display:flex; flex-direction:column; justify-content:center; animation:tvfade .5s ease;}
+  .tv-mode #slideWelcome.active-slide{display:flex;}
+  .tv-mode footer{display:none;}
+  @keyframes tvfade{from{opacity:0; transform:translateY(10px)}to{opacity:1; transform:none}}
+  .tv-mode .sec-title{font-size:1.45rem;}
+  .tv-mode .card{padding:1.6rem 1.8rem;}
+  .tv-mode .slot{font-size:.9rem; padding:.65rem .85rem;}
+  .tv-mode .bday-avatar{width:56px; height:56px; font-size:1.05rem;}
+  .tv-mode #kpiGrid .text-2xl{font-size:2.2rem;}
+  .tv-dot{width:.6rem; height:.6rem; border-radius:9999px; background:#c7cdd9; border:none; cursor:pointer; padding:0; transition:.15s;}
+  .tv-dot.on{background:var(--blue); width:1.4rem; border-radius:9999px;}
+
+  #webSection{display:none; position:relative;}
+  .tv-mode #webSection.active-slide{display:block; min-height:calc(100vh - 110px); padding:0; border:0; box-shadow:none; background:#fff;}
+  #webSection .web-frame-wrap{position:absolute; inset:8px;}
+  .tv-mode #webSection .web-frame-wrap{inset:0 !important;}
+  #tvWebFrame{position:absolute; inset:0; width:100%; height:100%; border:0; background:#fff; display:block;}
+  .tv-mode #tvWebFrame{height:calc(100vh - 110px);}
+  #webPanelFrame{width:100%; height:100%; border:0; background:#fff; display:block;}
+  .link-card{min-height:168px; display:flex; flex-direction:column;}
+  .link-card .card-body{flex:1;}
+  /* Visor web embebido en vivo */
+  #linkViewer{position:fixed; inset:0; z-index:80; display:none; flex-direction:column; background:var(--bg);}
+  #linkViewer.open{display:flex;}
+  #lvFrame{width:100%; height:100%; border:0; background:#fff;}
+  .lv-spin{width:18px; height:18px; border-radius:50%; border:2px solid var(--line); border-top-color:var(--blue); animation:lvspin .8s linear infinite; display:inline-block; flex:none;}
+  @keyframes lvspin{to{transform:rotate(360deg)}}
+</style>
+</head>
+
+<body>
+<!-- ======================= HEADER ======================= -->
+<header class="sticky top-0 z-40 bg-white/90 backdrop-blur border-b border-[var(--line)]">
+  <div class="max-w-[1720px] mx-auto px-4 md:px-6 py-3 flex items-center gap-4">
+
+    <!-- Espacio editable del logo -->
+    <div class="flex items-center gap-3 min-w-0">
+      <div id="logoBox" class="w-12 h-12 rounded-xl flex items-center justify-center overflow-hidden bg-[var(--blue-soft)] border border-[var(--line)] cursor-pointer hover:opacity-90" title="Clic para editar logo">
+        <span id="logoFallback" class="font-extrabold text-[var(--blue)] text-lg">MH</span>
+      </div>
+      <div class="min-w-0">
+        <div id="companyName" class="font-extrabold text-[var(--blue-dark)] leading-tight truncate">Medic Home</div>
+        <div class="text-[11px] text-[var(--muted)] font-medium">Dashboard interno · Panel administrativo</div>
+      </div>
+      <button id="btnEditLogo" class="btn btn-ghost !py-1 !px-2.5 text-xs">✎ Logo</button>
+    </div>
+
+    <div class="flex-1"></div>
+
+    <!-- Reloj y fecha en vivo -->
+    <div class="text-right hidden sm:block">
+      <div id="clockTime" class="font-bold text-lg text-[var(--blue-dark)] leading-none">--:--:--</div>
+      <div id="clockDate" class="text-[11px] text-[var(--muted)] font-medium">—</div>
+    </div>
+
+    <button id="btnAdmin" class="btn btn-ghost text-sm">🔧 Administrador</button>
+    <button id="btnTV" class="btn btn-blue text-sm">📺 Modo TV</button>
+    <button id="btnSettings" class="btn btn-ghost text-sm">⚙ Conectar integraciones</button>
+  </div>
+</header>
+
+<main class="max-w-[1720px] mx-auto px-4 md:px-6 py-5 grid grid-cols-12 gap-4">
+
+  <!-- ======================= 0. BIENVENIDA (slide TV) ======================= -->
+  <section id="slideWelcome" class="card col-span-12 p-8">
+    <div class="flex flex-col items-center justify-center text-center" style="min-height:calc(100vh - 240px)">
+      <div class="w-20 h-20 rounded-2xl bg-[var(--blue-soft)] border border-[var(--line)] flex items-center justify-center text-3xl font-extrabold text-[var(--blue)]">MH</div>
+      <h1 class="mt-4 text-3xl md:text-4xl font-extrabold text-[var(--blue-dark)]">Dashboard Medic Home</h1>
+      <div id="tvClockBig" class="mt-3 text-5xl md:text-6xl font-extrabold text-[var(--ink)] tabular-nums">--:--:--</div>
+      <div id="tvDateBig" class="mt-1 text-sm text-[var(--muted)] font-medium">—</div>
+      <div class="flex gap-2 mt-5 flex-wrap justify-center">
+        <span class="chip chip-blue">3 salas activas</span>
+        <span class="chip chip-red" id="tvStatReservas">— reservas hoy</span>
+        <span class="chip chip-green" id="tvStatBday">— cumpleaños hoy</span>
+      </div>
+      <p class="mt-6 text-xs text-[var(--muted)]">Modo pantalla corporativa · avance automático entre módulos (usar ◀ ▶ o los puntos para navegar)</p>
+    </div>
+  </section>
+
+  <!-- ======================= 1. CUMPLEAÑOS ======================= -->
+  <section id="bdaySection" class="card col-span-12 xl:col-span-5 p-5">
+    <div class="flex items-center justify-between gap-3 flex-wrap">
+      <h2 class="sec-title">🎂 Cumpleaños del equipo</h2>
+      <div class="seg" id="bdaySeg">
+        <button data-view="today" class="on">Hoy</button>
+        <button data-view="month">Este mes</button>
+      </div>
+    </div>
+    <div id="bdayList" class="mt-4 space-y-3"></div>
+  </section>
+
+  <!-- ======================= 2. RESUMEN VITALERA + KPIs ======================= -->
+  <section id="vitaleraSection" class="card col-span-12 xl:col-span-7 p-5">
+    <div class="flex items-center justify-between gap-3 flex-wrap">
+      <h2 class="sec-title">📊 Resumen Vitalera</h2>
+      <span id="vitaleraStatus" class="chip chip-gray">● Sin conexión (datos demo)</span>
+    </div>
+    <div id="kpiGrid" class="mt-4 grid grid-cols-2 lg:grid-cols-4 gap-3"></div>
+    <p class="mt-3 text-xs text-[var(--muted)]">Los valores mostrados son de demostración. Al conectar las credenciales de Vitalera, este panel se alimentará desde la API oficial.</p>
+  </section>
+
+  <?!= include('DB Reservas'); ?>
+
+  <!-- ======================= 5. ACCESOS DIRECTOS (apps / sistemas) ======================= -->
+  <section id="linksSection" class="card col-span-12 xl:col-span-7 p-5">
+    <div class="flex items-center justify-between gap-3 flex-wrap">
+      <h2 class="sec-title">🔗 Accesos directos</h2>
+      <span class="chip chip-gray">Gestionar en 🔧 Administrador</span>
+    </div>
+    <div id="linksGrid" class="mt-4 grid sm:grid-cols-2 lg:grid-cols-3 gap-3"></div>
+  </section>
+
+  <!-- ======================= 6. NOTICIAS Y AVISOS ======================= -->
+  <section id="newsSection" class="card col-span-12 xl:col-span-5 p-5">
+    <div class="flex items-center justify-between gap-3">
+      <h2 class="sec-title">📰 Noticias y avisos</h2>
+      <span class="chip chip-blue" id="newsCount"></span>
+    </div>
+    <div id="newsList" class="mt-4 space-y-3 max-h-[360px] overflow-auto pr-1"></div>
+    <p class="text-[11px] text-[var(--muted)] mt-3">Nota arquitectónica: esta versión es una <b>app web</b> modular. Más adelante la misma base puede empaquetarse dentro de una aplicación institucional que restrinja celulares, tablets, notebooks y televisores corporativos.</p>
+  </section>
+
+  <?!= include('DB Carrusel'); ?>
+
+  <footer class="col-span-12 text-center text-[11px] text-[var(--muted)] py-4">
+    Dashboard Medic Home · Versión web 0.1 (datos de demostración) · Estructura lista para conexión de APIs
+  </footer>
+</main>
+
+<!-- ======================= MODAL: PANEL DE ADMINISTRADOR ======================= -->
+<div class="modal-bg" id="adminModal">
+  <div class="modal p-6" style="max-width:760px">
+    <div class="flex items-start justify-between gap-3">
+      <div>
+        <h3 class="font-extrabold text-lg text-[var(--blue-dark)]">🔧 Panel de administrador</h3>
+        <p class="text-xs text-[var(--muted)] mt-0.5">Personaliza accesos, noticias, cumpleaños y salas. Los cambios se guardan localmente; en el futuro se centralizarán con usuarios y claves institucionales.</p>
+      </div>
+      <button class="text-[var(--muted)] text-xl leading-none flex-none" data-close="adminModal">✕</button>
+    </div>
+
+    <div class="seg mt-4 flex-wrap" id="adminTabs">
+      <button data-tab="links" class="on">🔗 Accesos</button>
+      <button data-tab="news">📰 Noticias</button>
+      <button data-tab="bday">🎂 Cumpleaños</button>
+      <button data-tab="rooms">🚪 Salas</button>
+      <button data-tab="sections">🎛 Secciones</button>
+    </div>
+
+    <!-- Pestaña: accesos -->
+    <div class="adm-panel mt-4" data-panel="links">
+      <div class="grid sm:grid-cols-2 gap-3">
+        <div class="field"><label>Nombre del enlace *</label><input id="lkName" placeholder="Ej.: Correo institucional"></div>
+        <div class="field"><label>URL (https://…)</label><input id="lkUrl" placeholder="https://…"></div>
+        <div class="field"><label>Ícono (emoji)</label><input id="lkIcon" placeholder="🔗" maxlength="4"></div>
+        <div class="field"><label>Color</label>
+          <select id="lkColor"><option value="blue">Azul</option><option value="red">Rojo</option><option value="green">Verde</option><option value="amber">Ámbar</option></select>
+        </div>
+        <div class="field sm:col-span-2"><label>Descripción corta</label><input id="lkDesc" placeholder="Qué sistema es o para qué sirve"></div>
+      </div>
+      <button id="lkAdd" class="btn btn-blue mt-3">+ Agregar enlace</button>
+      <p class="text-[11px] text-[var(--muted)] mt-2">La URL cargada se abre <b>dentro del panel en vivo</b>; si el sistema pide usuario y clave, se ingresa en la misma vista. Algunos sitios bloquean la inserción externa: usa el botón ↗ de la tarjeta para abrirlos en pestaña nueva.</p>
+      <div id="lkList" class="mt-4 space-y-2"></div>
+    </div>
+
+    <!-- Pestaña: noticias -->
+    <div class="adm-panel mt-4 hidden" data-panel="news">
+      <div class="grid sm:grid-cols-2 gap-3">
+        <div class="field"><label>Título *</label><input id="nwTitle" placeholder="Ej.: Nuevo protocolo de urgencia"></div>
+        <div class="field"><label>Categoría</label><input id="nwCat" placeholder="Interno / TI / Capacitación…"></div>
+        <div class="field"><label>Fecha</label><input type="date" id="nwDate"></div>
+        <div class="field"><label>Enlace opcional</label><input id="nwUrl" placeholder="https://…"></div>
+        <div class="field sm:col-span-2"><label>Texto del aviso</label><textarea id="nwBody" rows="3" placeholder="Contenido de la noticia o comunicado…"></textarea></div>
+      </div>
+      <button id="nwAdd" class="btn btn-blue mt-3">+ Publicar noticia</button>
+      <div id="nwList" class="mt-4 space-y-2"></div>
+    </div>
+
+    <!-- Pestaña: cumpleaños -->
+    <div class="adm-panel mt-4 hidden" data-panel="bday">
+      <div class="grid sm:grid-cols-2 gap-3">
+        <div class="field"><label>Nombre *</label><input id="bdName" placeholder="Nombre completo"></div>
+        <div class="field"><label>Cargo / Área</label><input id="bdRole" placeholder="Ej.: Enfermería"></div>
+        <div class="field"><label>Día (1–31)</label><input type="number" id="bdDay" min="1" max="31"></div>
+        <div class="field"><label>Mes</label><select id="bdMonth"></select></div>
+      </div>
+      <button id="bdAdd" class="btn btn-blue mt-3">+ Agregar cumpleaños</button>
+      <div id="bdList" class="mt-4 space-y-2"></div>
+    </div>
+
+    <!-- Pestaña: salas -->
+    <div class="adm-panel mt-4 hidden" data-panel="rooms">
+      <p class="text-xs text-[var(--muted)]">Edita nombre y capacidad de cada sala; la agenda y la vista semanal se actualizan al instante.</p>
+      <div id="roomAdminList" class="mt-3 space-y-3"></div>
+      <button id="roomsSave" class="btn btn-blue mt-3">Guardar salas</button>
+    </div>
+
+    <!-- Pestaña: secciones (visibilidad, título y orden) -->
+    <div class="adm-panel mt-4 hidden" data-panel="sections">
+      <p class="text-xs text-[var(--muted)]">Activa u oculta secciones, cambia sus títulos y ordénalas con ▲ ▼. Se aplica al panel principal y al carrusel del Modo TV.</p>
+      <div id="sectionAdminList" class="mt-3 space-y-2"></div>
+    </div>
+  </div>
+</div>
+
+<!-- ======================= MODAL: LOGO ======================= -->
+<div class="modal-bg" id="logoModal">
+  <div class="modal p-6">
+    <div class="flex items-center justify-between">
+      <h3 class="font-extrabold text-lg text-[var(--blue-dark)]">Editar identidad del panel</h3>
+      <button class="text-[var(--muted)] text-xl leading-none" data-close="logoModal">✕</button>
+    </div>
+    <div class="space-y-4 mt-4">
+      <div class="field">
+        <label>Nombre de la institución</label>
+        <input id="lgName" value="Medic Home">
+      </div>
+      <div class="field">
+        <label>Subir logo (imagen local)</label>
+        <input type="file" id="lgFile" accept="image/*">
+      </div>
+      <div class="field">
+        <label>O pegar URL del logo (https://…)</label>
+        <input id="lgUrl" placeholder="https://…">
+      </div>
+      <div class="flex items-center justify-between gap-3 flex-wrap">
+        <button id="lgClear" class="btn btn-ghost text-xs">Quitar logo personalizado</button>
+        <div class="flex gap-2">
+          <button class="btn btn-ghost" data-close="logoModal">Cancelar</button>
+          <button id="lgSave" class="btn btn-blue">Guardar</button>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ======================= MODAL: CREDENCIALES / INTEGRACIONES ======================= -->
+<div class="modal-bg" id="settingsModal">
+  <div class="modal p-6">
+    <div class="flex items-center justify-between">
+      <h3 class="font-extrabold text-lg text-[var(--blue-dark)]">Conectar integraciones (credenciales)</h3>
+      <button class="text-[var(--muted)] text-xl leading-none" data-close="settingsModal">✕</button>
+    </div>
+    <p class="text-xs text-[var(--muted)] mt-1">Guarde aquí las llaves que entreguen los proveedores. Quedan almacenadas localmente en este navegador; más adelante se moverán a un backend seguro.</p>
+
+    <div class="mt-4 space-y-4">
+      <div class="rounded-xl border border-[var(--line)] p-4">
+        <div class="font-bold text-sm">☁ Google Apps Script (datos compartidos entre equipos)</div>
+        <div class="field mt-3"><label>URL del Web App del Apps Script (Google Sheets)</label><input id="cfgApiUrl" placeholder="https://script.google.com/macros/s/XXXXXXXX/exec"></div>
+        <p class="text-[11px] text-[var(--muted)] mt-1">Vacío = modo local por navegador. Con la URL, reservas, personas, enlaces y noticias se guardan en la planilla y los comparten todos los equipos. La guía de instalación viene con el archivo del proyecto.</p>
+        <span id="apiStatus" class="chip chip-gray mt-2">● Sin backend configurado (modo local)</span>
+      </div>
+      <div class="rounded-xl border border-[var(--line)] p-4">
+        <div class="font-bold text-sm">📊 Vitalera (resumen clínico)</div>
+        <div class="grid sm:grid-cols-2 gap-3 mt-3">
+          <div class="field"><label>Endpoint API Vitalera</label><input id="cfgVitaleraUrl" placeholder="https://api.vitalera…"></div>
+          <div class="field"><label>ID de organización / cliente</label><input id="cfgVitaleraOrg" placeholder="Ej.: MEDIC-CHL-01"></div>
+        </div>
+      </div>
+      <div class="rounded-xl border border-[var(--line)] p-4">
+        <div class="font-bold text-sm">📺 Modo TV · carrusel automático (pantallas corporativas)</div>
+        <div class="text-xs text-[var(--muted)] mt-0.5">Marque los módulos que se mostrarán en la rotación y los segundos por pantalla.</div>
+        <div class="grid sm:grid-cols-2 gap-2 mt-3" id="tvSlideToggles"></div>
+        <div class="field mt-3 max-w-[220px]">
+          <label>Segundos por pantalla</label>
+          <input type="number" id="tvInterval" min="4" max="120" value="12">
+        </div>
+      </div>
+    </div>
+
+    <div class="flex justify-end gap-2 mt-5">
+      <button class="btn btn-ghost" data-close="settingsModal">Cancelar</button>
+      <button id="cfgSave" class="btn btn-blue">Guardar credenciales</button>
+    </div>
+  </div>
+</div>
+
+<div id="toast"></div>
+
+<script>
+/* =====================================================================
+   DASHBOARD MEDIC HOME
+   Estructura modular:
+   1) CONFIGURACIÓN Y CREDENCIALES  ← punto único para conectar APIs
+   2) DATOS DE DEMOSTRACIÓN (mock)
+   3) RELOJ Y HEADER
+   4) MÓDULO DE CUMPLEAÑOS
+   5) MÓDULO DE SALAS (vista día / semana + reservas)
+   6) MÓDULO VITALERA (KPIs demo)
+   7) UTILIDADES DE MODALES Y TOAST
+   ===================================================================== */
+
+/* ============ 1) CONFIGURACIÓN Y CREDENCIALES ============ */
+/* TODO(API): cuando exista backend, reemplazar este objeto por llamadas:
+   GET  /api/birthdays            → renderBirthdays()
+   GET  /api/rooms/reservations   → renderRoomsDay() / renderRoomsWeek()
+   POST /api/rooms/reservations   → guardarReserva()
+   GET  /api/vitalera/summary     → renderVitalera()                  */
+const DEFAULT_CONFIG = {
+  companyName: 'Medic Home',
+  apiUrl: '',
+  vitalera:{ endpoint: '', orgId: '' }
+};
+
+/* ============ utilidades de almacenamiento ============ */
+const $ = s => document.querySelector(s);
+const load = (key, fallback) => { try { const v = JSON.parse(localStorage.getItem(key)); return v ?? fallback; } catch (e) { return fallback; } };
+const save = (key, val) => { try { localStorage.setItem(key, JSON.stringify(val)); } catch (e) {} };
+
+let config = Object.assign({}, DEFAULT_CONFIG, load('mdh_config', {}));
+config.apiUrl = (config.apiUrl || '').trim();
+config.vitalera= Object.assign({}, DEFAULT_CONFIG.vitalera, config.vitalera || {});
+
+/* Persistencia unificada: siempre guarda en local; si hay URL de Google Apps
+   Script configurada, además sincroniza esa clave a la planilla en la nube. */
+function persist(key, data){
+  save(key, data);
+  if (DATA_KEYS.includes(key)) save('mdh_initialized', true);
+  const url = (config.apiUrl || '').trim();
+  if (url){
+    try{ fetch(url, { method:'POST', mode:'no-cors', headers:{'Content-Type':'text/plain'}, body: JSON.stringify({ key, data }) }); }catch(e){}
+  }
+}
+const DATA_KEYS = ['mdh_config','mdh_logo','mdh_reservations','mdh_people','mdh_links','mdh_news','mdh_rooms','mdh_sections','mdh_tv'];
+/* Solo usa datos guardados vacíos cuando el panel ya fue inicializado;
+   en la primera instalación conserva los datos de demostración realistas. */
+function seededArray(key, seedFn){
+  const initialized = load('mdh_initialized', false);
+  const v = load(key, null);
+  if (Array.isArray(v) && (initialized || v.length > 0)) return v;
+  return seedFn();
+}
+function seededObject(key, fallback){
+  const initialized = load('mdh_initialized', false);
+  const v = load(key, null);
+  if (initialized && v !== null && typeof v === 'object') return v;
+  return fallback;
+}
+
+/* ============ 2) DATOS DE DEMOSTRACIÓN ============ */
+const ROOMS = [
+  { id: 'r1', name: 'Sala Cóndor', capacity: 6,  tone: 'blue' },
+  { id: 'r2', name: 'Sala Andes',  capacity: 8,  tone: 'red'  },
+  { id: 'r3', name: 'Sala Central', capacity: 12, tone: 'blue' }
+];
+const SLOT_STARTS = ['08:00','09:00','10:00','11:00','12:00','13:00','14:00','15:00','16:00','17:00'];
+const SLOT_END    = ['09:00','10:00','11:00','12:00','13:00','14:00','15:00','16:00','17:00','18:00'];
+
+const MONTHS_ES = ['enero','febrero','marzo','abril','mayo','junio','julio','agosto','septiembre','octubre','noviembre','diciembre'];
+const DAYS_ES   = ['domingo','lunes','martes','miércoles','jueves','viernes','sábado'];
+
+const pad = n => String(n).padStart(2, '0');
+const isoOf = d => `${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`;
+const addDays = (d, n) => { const x = new Date(d); x.setDate(x.getDate()+n); return x; };
+
+/* Personas de cumpleaños: una persona del día se genera dinámicamente
+   para que la vista "Hoy" siempre tenga contenido de demostración.
+   Edición completa desde el panel de administrador. */
+function buildPeople(){
+  const now = new Date();
+  const month = now.getMonth();
+  const mk = (id, name, role, day, extra={}) => ({ id, name, role, date: new Date(now.getFullYear(), month, day), ...extra });
+  return [
+    { id:'p1', name:'María González', role:'Enfermería – Piso 3', date:new Date(), today:true },
+    mk('p2','Carlos Rojas',      'Recepción Central', 3),
+    mk('p3','Fernanda Silva',    'Kinesiología', 5),
+    mk('p4','Jorge Muñoz',       'Mantenimiento', 7),
+    mk('p5','Daniela Sepúlveda', 'Tens – Piso 1', 9),
+    mk('p6','Matías Fuentes',    'Informática TI', 11),
+    mk('p7','Valentina Parra',   'Administración', 14),
+    mk('p8','Rosa Castro',       'Nutrición clínica', 18),
+    mk('p9','Ricardo Soto',      'Farmacia', 21),
+    mk('p10','Sebastián Vega',   'Radiología', 24),
+    mk('p11','Camila Herrera',   'Tens – Urgencia', 26),
+    mk('p12','Lorena Lagos',      'Dirección médica', 28)
+  ];
+}
+let people = seededArray('mdh_people', buildPeople);
+const persistPeople = () => persist('mdh_people', people);
+
+/* Enlaces directos (sistemas y apps): editables desde Administrador */
+const LINK_COLORS = { blue:'#1e56b8', red:'#d93b4a', green:'#1f9d63', amber:'#e08a1e' };
+const DEFAULT_LINKS = [
+  { id:'lk2', name:'Vitalera',                   url:'',    icon:'📊', color:'red',   desc:'Resumen clínico y agenda de pacientes' },
+  { id:'lk3', name:'Ficha clínica',              url:'',    icon:'🩺', color:'green', desc:'Acceso a fichas e historia clínica' }
+];
+let links = seededArray('mdh_links', ()=>DEFAULT_LINKS.slice());
+const persistLinks = () => persist('mdh_links', links);
+
+/* Noticias y avisos: editables desde Administrador */
+function seedNews(){
+  const today = new Date();
+  return [
+    { id:'nw1', title:'Nuevo protocolo de ingreso de pacientes en urgencia', category:'Interno', date:isoOf(today), body:'Recuerda usar la ficha de triage actualizada antes del registro en sistema. Vigencia desde esta semana y revisión por turno.', url:'' },
+    { id:'nw2', title:'Mantenimiento programado de redes: sábado 22:00–06:00', category:'TI', date:isoOf(addDays(today,-1)), body:'Habrá cortes breves de red en el piso 3. Guardia TI al anexo 5000; antes de las 22:00 cierra sesiones de sistemas clínicos.', url:'' },
+    { id:'nw3', title:'Capacitación de uso de EPP para equipo clínico', category:'Capacitación', date:isoOf(addDays(today,-3)), body:'Inscripciones abiertas en administración. Cupos limitados por turno; entrega de certificado al asistir completa.', url:'' },
+    { id:'nw4', title:'Control de accesos: usar credencial institucional en portería', category:'Seguridad', date:isoOf(addDays(today,-2)), body:'Todo personal y visitas deben registrar credencial o invitación. No compartir accesos entre equipos de turno.', url:'' },
+    { id:'nw5', title:'Rendición de gastos del mes: entrega hasta el día 25', category:'Administración', date:isoOf(addDays(today,-4)), body:'Enviar boletas y formulario a administración. Los reclamos posteriores requieren aprobación de jefatura directa.', url:'' }
+  ];
+}
+let news = seededArray('mdh_news', seedNews);
+const persistNews = () => persist('mdh_news', news);
+
+/* Nombre y capacidad de salas: editables desde Administrador */
+let roomOverrides = seededObject('mdh_rooms', {});
+const persistRoomOverrides = () => persist('mdh_rooms', roomOverrides);
+const rName = r => (roomOverrides[r.id] && roomOverrides[r.id].name) || r.name;
+const rCap  = r => (roomOverrides[r.id] && roomOverrides[r.id].capacity) || r.capacity;
+
+const uid = p => p + Math.random().toString(36).slice(2,9);
+
+/* Reservas semilla (demo): hoy + resto de la semana */
+function seedReservations(){
+  const today = new Date();
+  const isoT = isoOf(today);
+  const mk = (room, dayOffset, start, end, title, who, dept) => ({
+    id: Math.random().toString(36).slice(2,9),
+    room, date: isoOf(addDays(today, dayOffset)), start, end, title, who, dept
+  });
+  return [
+    mk('r1', 0, '09:00','10:00','Coordinación de turno','María González','Enfermería'),
+    mk('r1', 0, '13:00','14:00','Revisión de insumos críticos','Ricardo Soto','Farmacia'),
+    mk('r1', 0, '15:00','16:00','Capacitación EPP','Jorge Muñoz','Mantenimiento'),
+    mk('r2', 0, '08:00','09:30','Reunión médicos cabecera','Dr. Andrade','Dirección médica'),
+    mk('r2', 0, '11:00','12:00','Entrega de compra insumos','Camila Herrera','Farmacia'),
+    mk('r2', 0, '13:30','14:30','Telemedicina proveedor','Fernanda Silva','Kinesiología'),
+    mk('r3', 0, '10:00','12:00','Consejo técnico mensual','Valentina Parra','Administración'),
+    mk('r3', 0, '16:00','17:00','Revisión de agenda semanal','Lorena Lagos','Dirección médica'),
+    mk('r1', 1, '09:00','10:00','Revisión de agenda','Ricardo Soto','Farmacia'),
+    mk('r1', 1, '11:00','12:00','Prueba de audio-visual','Carlos Rojas','Recepción'),
+    mk('r2', 2, '14:00','15:30','Telemedicina proveedor','Fernanda Silva','Kinesiología'),
+    mk('r3', 2, '10:00','11:30','Planificación de turnos','María González','Enfermería'),
+    mk('r1', 3, '16:00','17:00','Prueba de audio-visual','Carlos Rojas','Recepción'),
+    mk('r2', 3, '09:00','10:00','Capacitación sistemas','Matías Fuentes','Informática TI'),
+    mk('r3', 4, '08:30','10:00','Cierre de mes contable','Valentina Parra','Administración')
+  ];
+}
+let reservations = seededArray('mdh_reservations', seedReservations);
+const persistReservations = () => persist('mdh_reservations', reservations);
+
+/* Estado de UI */
+const state = { bdayView:'today', roomView:'day', dayDate:new Date(), pendingBooking:null };
+
+/* ============ 3) RELOJ Y HEADER ============ */
+function renderClock(){
+  const now = new Date();
+  const hms = `${pad(now.getHours())}:${pad(now.getMinutes())}:${pad(now.getSeconds())}`;
+  $('#clockTime').textContent = hms;
+  $('#clockDate').textContent = `${DAYS_ES[now.getDay()]} ${now.getDate()} de ${MONTHS_ES[now.getMonth()]} de ${now.getFullYear()}`;
+  const tc = $('#tvClockBig');
+  if (tc){ tc.textContent = hms; $('#tvDateBig').textContent = `${DAYS_ES[now.getDay()]} ${now.getDate()} de ${MONTHS_ES[now.getMonth()]} de ${now.getFullYear()}`; }
+}
+setInterval(renderClock, 1000); renderClock();
+
+function renderHeaderLogo(){
+  const saved = load('mdh_logo', null);
+  $('#companyName').textContent = config.companyName || 'Medic Home';
+  const box = $('#logoBox'), fb = $('#logoFallback');
+  const old = document.getElementById('logoImg');
+  if (old) old.remove();
+  if (saved && saved.src){
+    const img = document.createElement('img');
+    img.id = 'logoImg'; img.src = saved.src; img.alt = 'Logo Medic Home';
+    img.className = 'w-full h-full object-contain';
+    box.appendChild(img); fb.classList.add('hidden');
+  } else {
+    fb.classList.remove('hidden');
+  }
+}
+$('#logoBox').addEventListener('click', openLogoModal);
+$('#btnEditLogo').addEventListener('click', openLogoModal);
+
+/* ============ 4) MÓDULO DE CUMPLEAÑOS ============ */
+const bdayColors = ['#1e56b8','#d93b4a','#1f9d63','#8a5cf6','#e08a1e','#0f9aa6'];
+const initials = name => name.split(' ').slice(0,2).map(w=>w[0]).join('').toUpperCase();
+
+function formatBirthday(d){ return `${d.getDate()} de ${MONTHS_ES[d.getMonth()]}`; }
+
+function bdayCard(p, index){
+  const color = bdayColors[index % bdayColors.length];
+  const isToday = p.today || (p.date.getDate() === new Date().getDate() && p.date.getMonth() === new Date().getMonth());
+  return `
+  <div class="flex items-center gap-3 p-3 rounded-xl border border-[var(--line)] ${isToday ? 'bg-[var(--red-soft)]' : 'bg-white'}">
+    <div class="bday-avatar" style="background:${color}">${initials(p.name)}</div>
+    <div class="min-w-0 flex-1">
+      <div class="font-bold text-sm truncate">${p.name}</div>
+      <div class="text-xs text-[var(--muted)]">${p.role}</div>
+    </div>
+    <div class="text-right flex-none">
+      ${isToday ? '<span class="chip chip-red">🎉 Hoy</span>' : `<span class="chip chip-blue">${formatBirthday(p.date)}</span>`}
+    </div>
+  </div>`;
+}
+
+function renderBirthdays(){
+  const list = $('#bdayList');
+  const now = new Date();
+  let rows;
+  if (state.bdayView === 'today'){
+    rows = people.filter(p => p.today || (p.date.getDate()===now.getDate() && p.date.getMonth()===now.getMonth()));
+  } else {
+    rows = people.filter(p => p.date.getMonth()===now.getMonth()).sort((a,b)=>a.date.getDate()-b.date.getDate());
+  }
+  if (!rows.length){
+    list.innerHTML = `<div class="text-center py-8 text-sm text-[var(--muted)]">No hay cumpleaños ${state.bdayView==='today' ? 'hoy' : 'en este mes'}. ¡Que disfruten el día!</div>`;
+    return;
+  }
+  list.innerHTML = rows.map(bdayCard).join('');
+}
+$('#bdaySeg').addEventListener('click', e => {
+  const btn = e.target.closest('button'); if (!btn) return;
+  state.bdayView = btn.dataset.view;
+  [...$('#bdaySeg').children].forEach(b => b.classList.toggle('on', b===btn));
+  renderBirthdays();
+});
+
+/* ============ 5) MÓDULO DE SALAS ============ */
+function reservationsFor(roomId, dateISO){
+  return reservations.filter(r => r.room===roomId && r.date===dateISO)
+                     .sort((a,b)=>a.start.localeCompare(b.start));
+}
+function slotBusy(roomId, dateISO, startIdx){
+  const end = SLOT_END[startIdx];
+  return reservationsFor(roomId, dateISO).find(r => r.start <= SLOT_STARTS[startIdx] && r.end > SLOT_STARTS[startIdx]);
+}
+
+/* Próximas reservas (resumen visual) */
+function renderUpcoming(){
+  const wrap = $('#upcomingList'); if (!wrap) return;
+  const now = new Date();
+  const nowIso = isoOf(now);
+  const nowHM = `${pad(now.getHours())}:${pad(now.getMinutes())}`;
+  const list = reservations
+    .filter(r => r.date > nowIso || (r.date === nowIso && r.start >= nowHM))
+    .sort((a,b) => (a.date + a.start).localeCompare(b.date + b.start))
+    .slice(0, 6);
+  if (!list.length){
+    wrap.innerHTML = `<div class="col-span-full rounded-xl border border-dashed border-[var(--line)] p-3 text-center text-xs text-[var(--muted)]">No hay horas agendadas próximamente. Usa <b>+ Agendar hora</b> para reservar una sala.</div>`;
+    return;
+  }
+  wrap.innerHTML = list.map(r => {
+    const room = ROOMS.find(x => x.id === r.room);
+    const color = room && room.tone === 'red' ? 'var(--red)' : 'var(--blue)';
+    const dayLabel = r.date === nowIso ? 'Hoy' : new Date(r.date + 'T12:00:00').toLocaleDateString('es-CL',{weekday:'short', day:'numeric'});
+    return `
+    <div class="up-item">
+      <span class="up-dot" style="background:${color}"></span>
+      <div class="min-w-0 flex-1">
+        <div class="up-time">${dayLabel} · ${r.start}–${r.end}</div>
+        <div class="font-semibold text-xs truncate">${r.title || 'Reserva de sala'}</div>
+        <div class="text-[11px] text-[var(--muted)] truncate">${room ? rName(room) : r.room}${r.who ? ' · ' + r.who : ''}</div>
+      </div>
+    </div>`;
+  }).join('');
+}
+
+/* --- Vista del día --- */
+function renderRoomsDay(){
+  const wrap = $('#roomsDay');
+  const iso = isoOf(state.dayDate);
+  $('#dayLabel').textContent = `Vista del ${state.dayDate.toLocaleDateString('es-CL',{weekday:'long', day:'numeric', month:'long'})}`;
+
+  wrap.innerHTML = ROOMS.map(room => {
+    const busy = reservationsFor(room.id, iso);
+    const freeCount = SLOT_STARTS.filter((_,i)=>!slotBusy(room.id, iso, i)).length;
+    const slotsHtml = SLOT_STARTS.map((st, i) => {
+      const b = slotBusy(room.id, iso, i);
+      if (b){
+        return `<div class="slot slot-busy"><span><b>${st}–${b.end}</b><br><span class="text-[11px] opacity-80">${b.title||'Reserva'} · ${b.who||''}</span></span><span>🔒</span></div>`;
+      }
+      return `<button class="slot slot-free" data-room="${room.id}" data-slot="${i}"><span><b>${st}–${SLOT_END[i]}</b><br><span class="text-[11px] opacity-80">Disponible para reservar</span></span><span>+</span></button>`;
+    }).join('');
+    const tone = room.tone==='red' ? 'var(--red)' : 'var(--blue)';
+    return `
+    <div class="rounded-xl border border-[var(--line)] overflow-hidden">
+      <div class="px-4 py-3 text-white" style="background:${tone}">
+        <div class="font-bold text-sm">${rName(room)}</div>
+        <div class="text-xs opacity-90">Capacidad ${rCap(room)} personas · ${freeCount} horas libres</div>
+      </div>
+      <div class="p-3 space-y-1.5">${slotsHtml}</div>
+    </div>`;
+  }).join('');
+
+  wrap.querySelectorAll('.slot-free').forEach(btn => {
+    btn.addEventListener('click', () => openBookingModal(btn.dataset.room, Number(btn.dataset.slot)));
+  });
+  renderUpcoming();
+}
+
+/* --- Vista semanal --- */
+function renderRoomsWeek(){
+  const monday = addDays(state.dayDate, -((state.dayDate.getDay()+6)%7));
+  const week = Array.from({length:7}, (_,i)=>addDays(monday,i));
+  const head = $('#weekHead');
+  head.innerHTML = `<th class="text-left bg-[var(--blue-soft)]">Sala</th>` + week.map(d =>
+    `<th class="text-center bg-[var(--blue-soft)]">${DAYS_ES[d.getDay()].slice(0,3)}<br><b>${d.getDate()}</b></th>`).join('');
+
+  $('#weekBody').innerHTML = ROOMS.map(room => {
+    const cells = week.map(d => {
+      const iso = isoOf(d);
+      const rs = reservationsFor(room.id, iso);
+      const free = SLOT_STARTS.filter((_,i)=>!slotBusy(room.id, iso, i)).length;
+      const chips = rs.map(r => `<div class="chip chip-red !text-[10px] !py-0.5 !px-1.5 mb-1">${r.start}–${r.end} ${r.who||''}</div>`).join('');
+      return `<td class="align-top">${chips || `<span class="chip chip-green !text-[10px] !py-0.5 !px-1.5">Libre ${free}h</span>`}</td>`;
+    }).join('');
+    return `<tr><td class="font-bold bg-[#fbfcfe]">${rName(room)}</td>${cells}</tr>`;
+  }).join('');
+}
+
+/* --- Cambio de vista --- */
+$('#roomSeg').addEventListener('click', e => {
+  const btn = e.target.closest('button'); if (!btn) return;
+  state.roomView = btn.dataset.view;
+  [...$('#roomSeg').children].forEach(b => b.classList.toggle('on', b===btn));
+  $('#roomsDay').classList.toggle('hidden', state.roomView!=='day');
+  $('#roomsWeek').classList.toggle('hidden', state.roomView!=='week');
+  if (state.roomView==='week') renderRoomsWeek(); else renderRoomsDay();
+});
+
+/* --- Modal de reserva --- */
+function fillBookingSelectors(roomId, slotIdx){
+  $('#bkRoom').innerHTML = ROOMS.map(r=>`<option value="${r.id}">${r.name} (${r.capacity} pers.)</option>`).join('');
+  $('#bkStart').innerHTML = SLOT_STARTS.map((s,i)=>`<option value="${i}">${s}</option>`).join('');
+  $('#bkEnd').innerHTML   = SLOT_END.map((e,i)=>`<option value="${i}">${e}</option>`).join('');
+  $('#bkDate').value = isoOf(state.dayDate);
+  if (roomId) $('#bkRoom').value = roomId;
+  if (slotIdx != null){ $('#bkStart').value = slotIdx; $('#bkEnd').value = slotIdx; }
+  $('#bkError').classList.add('hidden');
+}
+function openBookingModal(roomId, slotIdx){
+  fillBookingSelectors(roomId, slotIdx);
+  $('#bookingModal').classList.add('open');
+}
+$('#btnNewBooking').addEventListener('click', ()=>openBookingModal());
+$('#bkStart').addEventListener('change', ()=>{
+  const s = Number($('#bkStart').value);
+  $('#bkEnd').value = s;
+});
+
+$('#bkSave').addEventListener('click', () => {
+  const room = $('#bkRoom').value;
+  const date = $('#bkDate').value;
+  const si = Number($('#bkStart').value), ei = Number($('#bkEnd').value);
+  const start = SLOT_STARTS[si], end = SLOT_END[ei];
+  const who = $('#bkWho').value.trim();
+  const dept = $('#bkDept').value.trim();
+  const title = $('#bkTitle').value.trim() || 'Reunión de equipo';
+  const err = $('#bkError');
+
+  if (!date || !who){ err.textContent='Complete la sala, fecha y nombre del solicitante.'; err.classList.remove('hidden'); return; }
+  if (ei < si){ err.textContent='La hora de término debe ser igual o posterior a la de inicio.'; err.classList.remove('hidden'); return; }
+  const clash = reservations.find(r => r.room===room && r.date===date && r.start < end && r.end > start);
+  if (clash){ err.textContent=`Horario ocupado: ${clash.start}–${clash.end} en ${ROOMS.find(r=>r.id===room).name} (${clash.who||''}).`; err.classList.remove('hidden'); return; }
+
+  reservations.push({ id:Math.random().toString(36).slice(2,9), room, date, start, end, title, who, dept });
+  persistReservations();
+  closeModal('bookingModal');
+  $('#bkWho').value=''; $('#bkDept').value=''; $('#bkTitle').value='';
+  renderRoomsDay(); if (state.roomView==='week') renderRoomsWeek();
+  toast('✅ Reserva guardada correctamente');
+});
+
+/* ============ 6) MÓDULO VITALERA (KPIs demo) ============ */
+function renderVitalera(){
+  const connected = !!(config.vitalera.endpoint || config.vitalera.orgId);
+  const chip = $('#vitaleraStatus');
+  if (connected){ chip.className='chip chip-green'; chip.textContent='● Configurado (pendiente conexión real)'; }
+  else { chip.className='chip chip-gray'; chip.textContent='● Sin conexión (datos demo)'; }
+
+  /* TODO(API-VITALERA): reemplazar por respuesta GET endpoint configurado. */
+  const kpis = [
+    { label:'Atenciones de hoy', value:'42',  delta:'+8% vs. ayer',      up:true,  icon:'🏥', color:'var(--blue)', soft:'var(--blue-soft)' },
+    { label:'Pacientes activos',  value:'1.240', delta:'+3% esta semana', up:true,  icon:'🧑‍⚕️', color:'var(--red)',  soft:'var(--red-soft)' },
+    { label:'Horas reservadas',  value:'18',  delta:'2 salas ocupadas',  up:true,  icon:'📅', color:'var(--green)',soft:'var(--green-soft)' },
+    { label:'Alertas activas',    value:'3',   delta:'Requieren revisión', up:false, icon:'⚠️', color:'#e08a1e', soft:'#fdf3e4' }
+  ];
+  $('#kpiGrid').innerHTML = kpis.map(k=>`
+    <div class="kpi-card rounded-xl border border-[var(--line)] p-3.5 bg-[#fbfcfe]" style="border-top:4px solid ${k.color}">
+      <div class="flex items-center justify-between gap-2">
+        <span class="text-[11px] font-semibold text-[var(--muted)] uppercase tracking-wide leading-tight">${k.label}</span>
+        <span class="kpi-ic" style="background:${k.soft};color:${k.color}">${k.icon}</span>
+      </div>
+      <div class="text-2xl font-extrabold text-[var(--blue-dark)] mt-1">${k.value}</div>
+      <div class="text-[11px] font-semibold ${k.up ? 'text-[var(--green)]' : 'text-[var(--red)]'}">${k.up ? '▲' : '▼'} ${k.delta}</div>
+    </div>`).join('');
+}
+
+/* ============ 8) MODALES, LOGO Y CONFIG ============ */
+function closeModal(id){ $( '#'+id ).classList.remove('open'); }
+document.querySelectorAll('[data-close]').forEach(b => b.addEventListener('click', ()=>closeModal(b.dataset.close)));
+document.querySelectorAll('.modal-bg').forEach(m => m.addEventListener('click', e=>{ if(e.target===m) m.classList.remove('open'); }));
+
+let toastTimer;
+function toast(msg){
+  const t = $('#toast'); t.textContent = msg; t.classList.add('show');
+  clearTimeout(toastTimer); toastTimer = setTimeout(()=>t.classList.remove('show'), 2600);
+}
+
+/* Modal logo */
+function openLogoModal(){
+  $('#lgName').value = config.companyName || 'Medic Home';
+  $('#lgUrl').value = (load('mdh_logo',null)||{}).url || '';
+  $('#logoModal').classList.add('open');
+}
+let logoFileData = null;
+$('#lgFile').addEventListener('change', e => {
+  const f = e.target.files[0]; if (!f) return;
+  const reader = new FileReader();
+  reader.onload = ev => { logoFileData = ev.target.result; };
+  reader.readAsDataURL(f);
+});
+$('#lgSave').addEventListener('click', ()=>{
+  const name = $('#lgName').value.trim() || 'Medic Home';
+  config.companyName = name; persist('mdh_config', config);
+  const url = $('#lgUrl').value.trim();
+  const payload = logoFileData ? { src:logoFileData } : (url ? { src:url, url } : null);
+  if (payload) persist('mdh_logo', payload); else if (url==='' && !logoFileData) { /* mantener */ }
+  renderHeaderLogo(); renderBirthdays();
+  closeModal('logoModal'); toast('✅ Identidad actualizada');
+});
+$('#lgClear').addEventListener('click', ()=>{
+  localStorage.removeItem('mdh_logo'); logoFileData=null; $('#lgFile').value=''; $('#lgUrl').value='';
+  renderHeaderLogo(); toast('Logo restablecido al predeterminado');
+});
+
+/* Modal credenciales */
+function renderApiStatus(){
+  const chip = $('#apiStatus');
+  if (!config.apiUrl){ chip.className='chip chip-gray'; chip.textContent='● Sin backend configurado (modo local)'; }
+  else { chip.className='chip chip-green'; chip.textContent='● Backend Apps Script configurado'; }
+}
+$('#btnSettings').addEventListener('click', ()=>{
+  $('#cfgApiUrl').value = config.apiUrl || '';
+  $('#cfgVitaleraUrl').value = config.vitalera.endpoint || '';
+  $('#cfgVitaleraOrg').value = config.vitalera.orgId || '';
+  renderApiStatus();
+  $('#settingsModal').classList.add('open');
+});
+$('#cfgSave').addEventListener('click', ()=>{
+  config.apiUrl           = $('#cfgApiUrl').value.trim();
+  config.vitalera.endpoint = $('#cfgVitaleraUrl').value.trim();
+  config.vitalera.orgId    = $('#cfgVitaleraOrg').value.trim();
+  persist('mdh_config', config);
+  renderApiStatus(); renderVitalera();
+  /* Guardar configuración del carrusel TV */
+  tv.selected = [...document.querySelectorAll('#tvSlideToggles input:checked')].map(i => i.dataset.key);
+  tv.interval = Math.max(4, Number($('#tvInterval').value) || 12);
+  persistTv();
+  if (tv.enabled){ showSlide(Math.min(tv.index, Math.max(0, tvList().length-1))); restartClock(); }
+  closeModal('settingsModal'); toast('✅ Credenciales y configuración guardadas');
+});
+
+/* ============ 9) MODO TV / CARRUSEL AUTOMÁTICO ============ */
+const TV_SLIDES = [
+  { key:'welcome',   title:'Bienvenida',            el:'#slideWelcome',  onShow:renderWelcomeStats },
+  { key:'bday',      title:'Cumpleaños',           el:'#bdaySection' },
+  { key:'vitalera',  title:'Resumen Vitalera',     el:'#vitaleraSection' },
+  { key:'links',     title:'Accesos directos',     el:'#linksSection' },
+  { key:'news',      title:'Noticias y avisos',    el:'#newsSection' },
+  { key:'roomsDay',  title:'Salas · Vista día',    el:'#roomsSection',  onShow:()=>{ state.roomView='day';   syncRoomView(); } },
+  { key:'roomsWeek', title:'Salas · Semana',       el:'#roomsSection',  onShow:()=>{ state.roomView='week'; syncRoomView(); } }
+];
+const tv = Object.assign(
+  { enabled:false, playing:true, index:0, interval:12, timer:null, ticker:null, elapsed:0, selected:[] },
+  load('mdh_tv', {})
+);
+const persistTv = () => persist('mdh_tv', tv);
+
+function syncRoomView(){
+  [...$('#roomSeg').children].forEach(b => b.classList.toggle('on', b.dataset.view===state.roomView));
+  $('#roomsDay').classList.toggle('hidden', state.roomView!=='day');
+  $('#roomsWeek').classList.toggle('hidden', state.roomView!=='week');
+  if (state.roomView==='week') renderRoomsWeek(); else renderRoomsDay();
+}
+function renderWelcomeStats(){
+  const todayIso = isoOf(new Date());
+  const nRes = reservations.filter(r => r.date===todayIso).length;
+  const now = new Date();
+  const nBday = people.filter(p => p.today || (p.date.getDate()===now.getDate() && p.date.getMonth()===now.getMonth())).length;
+  $('#tvStatReservas').textContent = `${nRes} reservas hoy`;
+  $('#tvStatBday').textContent = `${nBday} cumpleaños hoy`;
+}
+const TV_SECTION_MAP = { bday:'bday', vitalera:'vitalera', links:'links', news:'news', roomsDay:'rooms', roomsWeek:'rooms' };
+/* Pantallas web en vivo: una por cada enlace con URL configurada */
+function webSlides(){
+  return links.filter(l => l.url).map(l => ({ key:'web-'+l.id, title:'🌐 '+l.name, el:'#webSection', onShow:()=>showTvWeb(l) }));
+}
+const allSlides = () => TV_SLIDES.concat(webSlides());
+const tvList = () => allSlides().filter(s => (!tv.selected.length || tv.selected.includes(s.key)) && (!TV_SECTION_MAP[s.key] || secVisible(TV_SECTION_MAP[s.key])));
+
+function showTvWeb(l){
+  $('#tvWebBadge').textContent = '🌐 ' + l.name;
+  const f = $('#tvWebFrame');
+  $('#tvWebLoading').style.display='flex';
+  f.src = normalizeUrl(l.url);
+}
+function stopTvWeb(){
+  const f = $('#tvWebFrame');
+  if (f.getAttribute('src') && f.getAttribute('src')!=='about:blank') f.src='about:blank';
+  $('#tvWebLoading').style.display='none';
+}
+
+function renderTvToggles(){
+  $('#tvSlideToggles').innerHTML = allSlides().map(s => `
+    <label class="flex items-center gap-2 text-xs font-medium border border-[var(--line)] rounded-lg px-3 py-2 cursor-pointer hover:bg-[var(--blue-soft)]">
+      <input type="checkbox" data-key="${s.key}" ${(!tv.selected.length || tv.selected.includes(s.key))?'checked':''}> ${s.title}
+    </label>`).join('');
+  $('#tvInterval').value = tv.interval;
+}
+function renderDots(list){
+  $('#tvDots').innerHTML = list.map((s,i) => `<button class="tv-dot ${i===tv.index?'on':''}" data-i="${i}" title="${s.title}"></button>`).join('');
+  $('#tvDots').querySelectorAll('.tv-dot').forEach(d => d.addEventListener('click', ()=>showSlide(Number(d.dataset.i))));
+}
+function showSlide(i){
+  const list = tvList(); if (!list.length) return;
+  tv.index = (i + list.length) % list.length;
+  allSlides().forEach(s => $(s.el).classList.remove('active-slide'));
+  const cur = list[tv.index];
+  if (!cur.key.startsWith('web-')) stopTvWeb();
+  $(cur.el).classList.add('active-slide');
+  if (cur.onShow) cur.onShow();
+  $('#tvSlideTitle').textContent = cur.title;
+  renderDots(list);
+  tv.elapsed = 0;
+  if (tv.playing) restartClock();
+}
+function restartClock(){
+  stopClock(false);
+  tv.timer = setInterval(()=>showSlide(tv.index+1), tv.interval*1000);
+  tv.ticker = setInterval(()=>{
+    tv.elapsed += 0.1;
+    $('#tvProgress').style.width = Math.min(100,(tv.elapsed/tv.interval)*100)+'%';
+  },100);
+}
+function stopClock(clearBar=true){
+  clearInterval(tv.timer); clearInterval(tv.ticker); tv.timer = tv.ticker = null;
+  if (clearBar) $('#tvProgress').style.width = '0%';
+}
+function setTvMode(on){
+  tv.enabled = on;
+  document.body.classList.toggle('tv-mode', on);
+  $('#tvControls').classList.toggle('hidden', !on);
+  $('#tvControls').classList.toggle('flex', on);
+  $('#tvProgress').classList.toggle('hidden', !on);
+  if (on){ showSlide(0); tv.playing = true; $('#tvPlay').textContent='⏸'; restartClock(); }
+  else { stopClock(); stopTvWeb(); document.querySelectorAll('.active-slide').forEach(e=>e.classList.remove('active-slide')); }
+}
+$('#btnTV').addEventListener('click', ()=>setTvMode(!tv.enabled));
+$('#tvExit').addEventListener('click', ()=>setTvMode(false));
+$('#tvNext').addEventListener('click', ()=>showSlide(tv.index+1));
+$('#tvPrev').addEventListener('click', ()=>showSlide(tv.index-1));
+$('#tvPlay').addEventListener('click', ()=>{
+  tv.playing = !tv.playing;
+  $('#tvPlay').textContent = tv.playing ? '⏸' : '▶';
+  if (tv.playing) restartClock(); else stopClock();
+});
+document.addEventListener('keydown', e=>{
+  if (!tv.enabled) return;
+  if (e.key==='ArrowRight') showSlide(tv.index+1);
+  if (e.key==='ArrowLeft')  showSlide(tv.index-1);
+});
+
+/* ============ 10) PANEL DE ADMINISTRADOR: ENLACES, NOTICIAS, CUMPLEAÑOS, SALAS ============ */
+const fmtDateISO = iso => { const [y,m,d] = iso.split('-').map(Number); return `${d} de ${MONTHS_ES[(m||1)-1]} de ${y||new Date().getFullYear()}`; };
+
+function renderLinks(){
+  const list = links.length ? links : DEFAULT_LINKS.slice();
+  $('#linksGrid').innerHTML = list.map(l => {
+    const c = LINK_COLORS[l.color] || LINK_COLORS.blue;
+    const inner = `
+      <div class="flex items-start justify-between gap-2">
+        <span class="text-3xl">${l.icon || '🔗'}</span>
+        ${l.url ? `<button data-ext="${l.id}" class="btn btn-ghost !py-1 !px-2 text-xs flex-none" title="Abrir en pestaña nueva">↗ pestaña</button>` : ''}
+      </div>
+      <div class="card-body mt-3">
+        <div class="font-bold text-sm leading-snug">${l.name}</div>
+        <div class="text-xs text-[var(--muted)] mt-1 leading-relaxed">${l.desc || 'Sin descripción.'}</div>
+        ${l.url
+          ? `<div class="text-[11px] font-semibold mt-2 break-all" style="color:${c}">${l.url}</div>`
+          : `<div class="text-[11px] text-[var(--muted)] mt-2">Falta la URL del sistema. Configúrala en Administrador.</div>`}
+      </div>
+      <div class="mt-3">
+        ${l.url
+          ? `<button data-viewer="${l.id}" class="btn btn-blue !py-1.5 !px-2.5 text-xs w-full sm:w-auto">🌐 Ver completo en la sección</button>`
+          : `<button data-setup="${l.id}" class="btn btn-ghost !py-1.5 !px-2.5 text-xs w-full sm:w-auto">⚙ Agregar URL</button>`}
+      </div>`;
+    return `<div data-link="${l.id}" data-setup="${l.id}" class="link-card rounded-xl border border-[var(--line)] bg-white p-4 transition ${l.url?'cursor-pointer hover:shadow-md hover:border-[var(--blue)]':'hover:border-[var(--blue)]'}" style="border-top:4px solid ${c}">${inner}</div>`;
+  }).join('') || '<p class="text-sm text-[var(--muted)] col-span-full">Sin accesos configurados. Agrega uno desde 🔧 Administrador.</p>';
+}
+
+function renderNews(){
+  const sorted = news.slice().sort((a,b)=>b.date.localeCompare(a.date));
+  $('#newsCount').textContent = `${sorted.length} aviso(s)`;
+  const newsStyle = {
+    'Interno':      ['var(--blue)',  'var(--blue-soft)'],
+    'TI':           ['var(--red)',   'var(--red-soft)'],
+    'Capacitación': ['var(--green)', 'var(--green-soft)'],
+    'Seguridad':    ['#e08a1e',      '#fdf3e4'],
+    'Administración':['#8a5cf6',     '#f0ebfd']
+  };
+  $('#newsList').innerHTML = sorted.map(n => {
+    const [c, soft] = newsStyle[n.category] || ['var(--blue)','var(--blue-soft)'];
+    return `
+    <div class="news-card rounded-xl border border-[var(--line)] p-3.5 bg-white" style="border-left-color:${c}">
+      <div class="flex items-center justify-between gap-2 flex-wrap">
+        <span class="chip" style="background:${soft};color:${c}">${n.category || 'Aviso'}</span>
+        <span class="text-[11px] text-[var(--muted)]">${fmtDateISO(n.date)}</span>
+      </div>
+      <div class="font-bold text-sm mt-1.5">${n.title}</div>
+      <p class="text-xs text-[var(--muted)] mt-1" style="display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden">${n.body || ''}</p>
+      ${n.url ? `<a href="${n.url}" target="_blank" rel="noopener" class="text-xs font-semibold mt-1.5 inline-block" style="color:${c}">Leer más ↗</a>` : ''}
+    </div>`;
+  }).join('') || '<p class="text-sm text-[var(--muted)]">Sin avisos publicados.</p>';
+}
+
+function renderAdminLists(){
+  $('#lkList').innerHTML = links.map(l => `
+    <div class="flex items-center gap-3 border border-[var(--line)] rounded-lg px-3 py-2">
+      <span class="text-xl">${l.icon || '🔗'}</span>
+      <div class="flex-1 min-w-0"><div class="font-semibold text-sm truncate">${l.name}</div><div class="text-[11px] text-[var(--muted)] truncate">${l.url || 'Sin URL'}</div></div>
+      <button class="btn btn-ghost !py-1 !px-2 text-xs text-[var(--red-dark)]" data-del-link="${l.id}">🗑</button>
+    </div>`).join('');
+  $('#nwList').innerHTML = news.map(n => `
+    <div class="flex items-center gap-3 border border-[var(--line)] rounded-lg px-3 py-2">
+      <div class="flex-1 min-w-0"><div class="font-semibold text-sm truncate">${n.title}</div><div class="text-[11px] text-[var(--muted)]">${n.category || ''} · ${fmtDateISO(n.date)}</div></div>
+      <button class="btn btn-ghost !py-1 !px-2 text-xs text-[var(--red-dark)]" data-del-news="${n.id}">🗑</button>
+    </div>`).join('');
+  $('#bdList').innerHTML = people.map(p => `
+    <div class="flex items-center gap-3 border border-[var(--line)] rounded-lg px-3 py-2">
+      <div class="flex-1 min-w-0"><div class="font-semibold text-sm truncate">${p.name}</div><div class="text-[11px] text-[var(--muted)]">${p.role || ''} · ${formatBirthday(p.date)}</div></div>
+      <button class="btn btn-ghost !py-1 !px-2 text-xs text-[var(--red-dark)]" data-del-person="${p.id}">🗑</button>
+    </div>`).join('');
+  $('#bdMonth').innerHTML = MONTHS_ES.map((m,i)=>`<option value="${i}">${m[0].toUpperCase()+m.slice(1)}</option>`).join('');
+  $('#roomAdminList').innerHTML = ROOMS.map(r => `
+    <div class="grid sm:grid-cols-[1fr_150px] gap-3 items-end border border-[var(--line)] rounded-lg p-3">
+      <div class="field !mt-0"><label>Nombre de la sala</label><input data-room-name="${r.id}" value="${rName(r)}"></div>
+      <div class="field !mt-0"><label>Capacidad (pers.)</label><input type="number" min="1" data-room-cap="${r.id}" value="${rCap(r)}"></div>
+    </div>`).join('');
+}
+
+$('#lkAdd').addEventListener('click', ()=>{
+  const name = $('#lkName').value.trim();
+  if (!name){ toast('Escribe el nombre del enlace'); return; }
+  links.push({ id:uid('lk'), name, url:$('#lkUrl').value.trim(), icon:$('#lkIcon').value.trim()||'🔗', color:$('#lkColor').value, desc:$('#lkDesc').value.trim() });
+  persistLinks(); renderLinks(); renderWebPanel(); renderAdminLists();
+  ['lkName','lkUrl','lkIcon','lkDesc'].forEach(i=>$('#'+i).value='');
+  toast('✅ Enlace agregado');
+});
+$('#nwAdd').addEventListener('click', ()=>{
+  const title = $('#nwTitle').value.trim();
+  if (!title){ toast('Escribe el título de la noticia'); return; }
+  news.push({ id:uid('nw'), title, category:$('#nwCat').value.trim()||'Aviso', date:$('#nwDate').value||isoOf(new Date()), body:$('#nwBody').value.trim(), url:$('#nwUrl').value.trim() });
+  persistNews(); renderNews(); renderAdminLists();
+  ['nwTitle','nwCat','nwUrl','nwBody'].forEach(i=>$('#'+i).value='');
+  toast('✅ Noticia publicada');
+});
+$('#bdAdd').addEventListener('click', ()=>{
+  const name = $('#bdName').value.trim();
+  const day = Number($('#bdDay').value);
+  const month = Number($('#bdMonth').value);
+  if (!name || !day){ toast('Completa nombre y día del cumpleaños'); return; }
+  people.push({ id:uid('p'), name, role:$('#bdRole').value.trim()||'Equipo', date:new Date(new Date().getFullYear(), month, day) });
+  persistPeople(); renderBirthdays(); renderWelcomeStats(); renderAdminLists();
+  $('#bdName').value=''; $('#bdRole').value=''; $('#bdDay').value='';
+  toast('✅ Cumpleaños agregado');
+});
+$('#roomsSave').addEventListener('click', ()=>{
+  ROOMS.forEach(r => {
+    const n = document.querySelector(`[data-room-name="${r.id}"]`).value.trim();
+    const c = Number(document.querySelector(`[data-room-cap="${r.id}"]`).value) || r.capacity;
+    if (n) roomOverrides[r.id] = { name:n, capacity:c };
+  });
+  persistRoomOverrides(); renderRoomsDay(); if (state.roomView==='week') renderRoomsWeek();
+  toast('✅ Salas actualizadas');
+});
+document.getElementById('adminModal').addEventListener('click', e => {
+  const del = e.target.closest('[data-del-link],[data-del-news],[data-del-person]');
+  if (!del) return;
+  if (del.dataset.delLink){ links = links.filter(x=>x.id!==del.dataset.delLink); persistLinks(); renderLinks(); renderWebPanel(); }
+  if (del.dataset.delNews){ news = news.filter(x=>x.id!==del.dataset.delNews); persistNews(); renderNews(); }
+  if (del.dataset.delPerson){ people = people.filter(x=>x.id!==del.dataset.delPerson); persistPeople(); renderBirthdays(); renderWelcomeStats(); }
+  renderAdminLists();
+});
+$('#adminTabs').addEventListener('click', e => {
+  const b = e.target.closest('button'); if (!b) return;
+  [...$('#adminTabs').children].forEach(x=>x.classList.toggle('on', x===b));
+  document.querySelectorAll('.adm-panel').forEach(p=>p.classList.toggle('hidden', p.dataset.panel!==b.dataset.tab));
+});
+function openAdminTab(tab){
+  renderAdminLists();
+  renderAdminSections();
+  const button = [...$('#adminTabs').children].find(x => x.dataset.tab === tab);
+  if (button) button.click();
+  $('#adminModal').classList.add('open');
+}
+$('#btnAdmin').addEventListener('click', ()=>{
+  renderAdminLists();
+  renderAdminSections();
+  $('#nwDate').value = isoOf(new Date());
+  $('#adminModal').classList.add('open');
+});
+
+/* ============ 11) PERSONALIZACIÓN DE SECCIONES (visible, título, orden) ============ */
+const SECTIONS = [
+  { key:'bday',     el:'#bdaySection',     defaultTitle:'🎂 Cumpleaños del equipo' },
+  { key:'vitalera', el:'#vitaleraSection',defaultTitle:'📊 Resumen Vitalera' },
+  { key:'rooms',    el:'#roomsSection',    defaultTitle:'📅 Agenda de salas de reuniones' },
+  { key:'links',    el:'#linksSection',    defaultTitle:'🔗 Accesos directos' },
+  { key:'news',     el:'#newsSection',     defaultTitle:'📰 Noticias y avisos' }
+];
+let sectionPrefs = (()=>{
+  const old = load('mdh_sections', null);
+  return SECTIONS.map(def => {
+    const o = Array.isArray(old) ? old.find(p=>p.key===def.key) : null;
+    return { key:def.key, title:(o && o.title) || def.defaultTitle, visible:(o ? o.visible!==false : true) };
+  });
+})();
+const persistSectionPrefs = () => persist('mdh_sections', sectionPrefs);
+const secVisible = key => { const p = sectionPrefs.find(x=>x.key===key); return p ? p.visible : true; };
+
+function renderSections(){
+  sectionPrefs.forEach(p => {
+    const def = SECTIONS.find(s=>s.key===p.key); if (!def) return;
+    const el = $(def.el); if (!el) return;
+    el.style.display = p.visible ? '' : 'none';
+    const h = el.querySelector('.sec-title');
+    if (h) h.textContent = p.title || def.defaultTitle;
+  });
+  const main = $('main'), footer = main.querySelector('footer');
+  sectionPrefs.forEach(p => {
+    const def = SECTIONS.find(s=>s.key===p.key); if (!def) return;
+    const el = $(def.el); if (!el) return;
+    if (footer) main.insertBefore(el, footer); else main.appendChild(el);
+  });
+}
+function renderAdminSections(){
+  $('#sectionAdminList').innerHTML = sectionPrefs.map((p,i)=>{
+    const def = SECTIONS.find(s=>s.key===p.key);
+    const safe = (p.title||'').replace(/"/g,'&quot;');
+    return `
+    <div class="flex items-center gap-2 border border-[var(--line)] rounded-lg px-3 py-2 flex-wrap">
+      <label class="flex items-center gap-1.5 text-xs font-semibold cursor-pointer">
+        <input type="checkbox" data-sec-vis="${p.key}" ${p.visible?'checked':''}> Visible
+      </label>
+      <input data-sec-title="${p.key}" value="${safe}" placeholder="${def.defaultTitle}"
+        style="flex:1;min-width:180px;border:1px solid var(--line);border-radius:.6rem;padding:.45rem .6rem;font-size:.85rem;background:#fff">
+      <button class="btn btn-ghost !py-1 !px-2 text-xs" data-sec-up="${i}" title="Subir">▲</button>
+      <button class="btn btn-ghost !py-1 !px-2 text-xs" data-sec-down="${i}" title="Bajar">▼</button>
+    </div>`;
+  }).join('');
+}
+$('#adminModal').addEventListener('input', e => {
+  const t = e.target.closest('[data-sec-title]'); if (!t) return;
+  const p = sectionPrefs.find(x=>x.key===t.dataset.secTitle); if (!p) return;
+  p.title = t.value; persistSectionPrefs(); renderSections();
+});
+$('#adminModal').addEventListener('change', e => {
+  const v = e.target.closest('[data-sec-vis]'); if (!v) return;
+  const p = sectionPrefs.find(x=>x.key===v.dataset.secVis); if (!p) return;
+  p.visible = v.checked; persistSectionPrefs(); renderSections();
+});
+$('#adminModal').addEventListener('click', e => {
+  const up = e.target.closest('[data-sec-up]');
+  const dn = e.target.closest('[data-sec-down]');
+  if (up){ const i=Number(up.dataset.secUp); if(i>0){ [sectionPrefs[i-1],sectionPrefs[i]]=[sectionPrefs[i],sectionPrefs[i-1]]; persistSectionPrefs(); renderSections(); renderAdminSections(); } }
+  if (dn){ const i=Number(dn.dataset.secDown); if(i<sectionPrefs.length-1){ [sectionPrefs[i+1],sectionPrefs[i]]=[sectionPrefs[i],sectionPrefs[i+1]]; persistSectionPrefs(); renderSections(); renderAdminSections(); } }
+});
+
+/* ============ 12) VISOR WEB EN VIVO (embebido, lista para login) ============ */
+let tvResumeAfterLink = false;
+const normalizeUrl = u => { u=(u||'').trim(); if(!u) return ''; if(!/^https?:\/\//i.test(u)) return 'https://'+u; return u; };
+function openLinkViewer(l){
+  const url = normalizeUrl(l.url);
+  if(!url){ toast('Este enlace aún no tiene URL. Edítalo en 🔧 Administrador.'); return; }
+  if (tv.enabled && tv.playing){ tvResumeAfterLink=true; tv.playing=false; stopClock(); $('#tvPlay').textContent='▶'; }
+  $('#lvTitle').textContent = l.name;
+  $('#lvUrl').textContent = url;
+  $('#lvExternal').href = url;
+  $('#lvLoading').style.display='flex';
+  $('#lvFrame').src = url;
+  $('#linkViewer').classList.add('open');
+}
+function closeLinkViewer(){
+  $('#linkViewer').classList.remove('open');
+  $('#lvFrame').src = 'about:blank';
+  if (tv.enabled && tvResumeAfterLink){ tv.playing=true; $('#tvPlay').textContent='⏸'; restartClock(); tvResumeAfterLink=false; }
+}
+$('#lvClose').addEventListener('click', closeLinkViewer);
+$('#lvBack').addEventListener('click', closeLinkViewer);
+$('#lvReload').addEventListener('click', ()=>{ const f=$('#lvFrame'); $('#lvLoading').style.display='flex'; f.src=f.src; });
+$('#lvFrame').addEventListener('load', ()=>{ $('#lvLoading').style.display='none'; });
+$('#tvWebFrame').addEventListener('load', ()=>{ $('#tvWebLoading').style.display='none'; });
+
+/* Sección web en vivo del panel normal (ancho completo, con pestañas) */
+let activeWeb = null;
+function renderWebPanel(){
+  const urls = links.filter(l=>l.url);
+  const sec = $('#webPanelSection');
+  if (!urls.length){ sec.style.display='none'; return; }
+  sec.style.display='';
+  if (!urls.find(l=>l.id===activeWeb)) activeWeb = urls[0].id;
+  $('#webTabs').innerHTML = urls.map(l => `
+    <button class="btn ${activeWeb===l.id?'btn-blue':'btn-ghost'} !py-1 !px-2.5 text-xs" data-webtab="${l.id}">${l.icon||'🔗'} ${l.name}</button>`).join('');
+  const l = urls.find(x=>x.id===activeWeb);
+  $('#webPanelLoading').style.display='flex';
+  $('#webPanelFrame').src = normalizeUrl(l.url);
+}
+$('#webTabs').addEventListener('click', e=>{ const b=e.target.closest('[data-webtab]'); if(!b) return; activeWeb=b.dataset.webtab; renderWebPanel(); });
+$('#webPanelFrame').addEventListener('load', ()=>$('#webPanelLoading').style.display='none');
+$('#webFull').addEventListener('click', ()=>{ const l=links.find(x=>x.id===activeWeb); if(l) openLinkViewer(l); });
+
+$('#linksGrid').addEventListener('click', e=>{
+  const setup = e.target.closest('[data-setup]');
+  if (setup){ openAdminTab('links'); $('#lkUrl').focus(); return; }
+  const v = e.target.closest('[data-viewer]');
+  if (v){ activeWeb = v.dataset.viewer; renderWebPanel(); const s=$('#webPanelSection'); if(s) s.scrollIntoView({behavior:'smooth', block:'start'}); return; }
+  const ext = e.target.closest('[data-ext]');
+  if (ext){ const l=links.find(x=>x.id===ext.dataset.ext); if(l){ const u=normalizeUrl(l.url); if(u) window.open(u,'_blank','noopener'); } return; }
+});
+document.addEventListener('keydown', e=>{ if(e.key==='Escape' && $('#linkViewer').classList.contains('open')) closeLinkViewer(); });
+
+/* ============ NUBE: carga inicial desde Google Apps Script (JSONP) ============ */
+function jsonpGet(url, cb){
+  const cbName = '__mdhCb' + Math.random().toString(36).slice(2,8);
+  const s = document.createElement('script');
+  const done = data => { try{ delete window[cbName]; }catch(e){} s.remove(); cb(data); };
+  window[cbName] = done;
+  s.onerror = () => done(null);
+  s.src = url + (url.indexOf('?')>=0 ? '&' : '?') + 'action=all&callback=' + cbName;
+  document.body.appendChild(s);
+}
+function cloudHas(v){
+  if (v == null) return false;
+  if (typeof v === 'string') return v.trim() !== '';
+  if (Array.isArray(v)) return v.length > 0;
+  if (typeof v === 'object') return Object.keys(v).length > 0;
+  return true;
+}
+const CLOUD_SOURCES = {
+  mdh_config:     () => config,
+  mdh_reservations: () => reservations,
+  mdh_people:     () => people,
+  mdh_links:      () => links,
+  mdh_news:       () => news,
+  mdh_rooms:      () => roomOverrides,
+  mdh_sections:   () => sectionPrefs,
+  mdh_tv:         () => tv,
+  mdh_logo:       () => load('mdh_logo', null)
+};
+function cloudBoot(){
+  const url = (config.apiUrl || '').trim();
+  if (!url || sessionStorage.getItem('mdh_cloud')==='1') return;
+  jsonpGet(url, data => {
+    if (!data || data.__error) return;
+    let changed = false;
+    Object.keys(CLOUD_SOURCES).forEach(k => {
+      const cloudValue = data[k];
+      if (cloudHas(cloudValue)){
+        save(k, cloudValue);          // la nube manda cuando tiene datos reales
+        changed = true;
+      } else {
+        const local = CLOUD_SOURCES[k]();
+        if (cloudHas(local)) persist(k, local); // primera vez: siembra los datos locales
+      }
+    });
+    if (changed){ sessionStorage.setItem('mdh_cloud','1'); location.reload(); }
+  });
+}
+<!-- ======================= 3. AGENDA DE SALAS ======================= -->
+  <section id="roomsSection" class="card col-span-12 p-5">
+    <div class="flex items-center justify-between gap-3 flex-wrap">
+      <div>
+        <h2 class="sec-title">📅 Agenda de salas de reuniones</h2>
+        <p class="text-xs text-[var(--muted)] mt-1">3 salas disponibles · horarios libres y ocupados</p>
+      </div>
+      <div class="flex items-center gap-2 flex-wrap">
+        <div class="seg" id="roomSeg">
+          <button data-view="day" class="on">Vista del día</button>
+          <button data-view="week">Vista semanal</button>
+        </div>
+        <button id="btnNewBooking" class="btn btn-blue">+ Agendar hora</button>
+      </div>
+    </div>
+
+    <div class="mt-3 flex items-center gap-4 text-xs text-[var(--muted)]">
+      <span class="flex items-center gap-1.5"><span class="legend-dot" style="background:var(--green)"></span> Disponible</span>
+      <span class="flex items-center gap-1.5"><span class="legend-dot" style="background:var(--red)"></span> Ocupado</span>
+      <span id="dayLabel" class="font-semibold text-[var(--blue-dark)]"></span>
+    </div>
+
+    <div id="upcomingList" class="mt-3 grid md:grid-cols-2 xl:grid-cols-3 gap-2"></div>
+
+    <!-- Vista del día -->
+    <div id="roomsDay" class="mt-4 grid md:grid-cols-3 gap-4"></div>
+
+    <!-- Vista semanal -->
+    <div id="roomsWeek" class="mt-4 overflow-x-auto hidden">
+      <table class="week-table w-full min-w-[760px] bg-white">
+        <thead><tr id="weekHead"></tr></thead>
+        <tbody id="weekBody"></tbody>
+      </table>
+    </div>
+  </section>
+
+<!-- ======================= MODAL: AGENDAR HORA ======================= -->
+<div class="modal-bg" id="bookingModal">
+  <div class="modal p-6">
+    <div class="flex items-center justify-between">
+      <h3 class="font-extrabold text-lg text-[var(--blue-dark)]">Agendar sala de reuniones</h3>
+      <button class="text-[var(--muted)] text-xl leading-none" data-close="bookingModal">✕</button>
+    </div>
+    <p class="text-xs text-[var(--muted)] mt-1">Complete los datos del espacio. Los horarios se marcan automáticamente como ocupados.</p>
+
+    <div class="grid sm:grid-cols-2 gap-3 mt-4">
+      <div class="field">
+        <label>Sala *</label>
+        <select id="bkRoom"></select>
+      </div>
+      <div class="field">
+        <label>Fecha *</label>
+        <input type="date" id="bkDate">
+      </div>
+      <div class="field">
+        <label>Hora inicio *</label>
+        <select id="bkStart"></select>
+      </div>
+      <div class="field">
+        <label>Hora término *</label>
+        <select id="bkEnd"></select>
+      </div>
+      <div class="field">
+        <label>Nombre solicitante *</label>
+        <input id="bkWho" placeholder="Ej.: María González">
+      </div>
+      <div class="field">
+        <label>Departamento / Área</label>
+        <input id="bkDept" placeholder="Ej.: Enfermería">
+      </div>
+      <div class="field sm:col-span-2">
+        <label>Motivo de la reunión</label>
+        <input id="bkTitle" placeholder="Ej.: Reunión de coordinación de turno">
+      </div>
+    </div>
+    <p id="bkError" class="text-xs font-semibold text-[var(--red-dark)] mt-3 hidden"></p>
+
+    <div class="flex justify-end gap-2 mt-5">
+      <button class="btn btn-ghost" data-close="bookingModal">Cancelar</button>
+      <button id="bkSave" class="btn btn-red">Guardar reserva</button>
+    </div>
+  </div>
+</div>
+<!-- ======================= WEB EN VIVO (panel normal, ancho completo) ======================= -->
+  <section id="webPanelSection" class="card col-span-12 p-4" style="display:none">
+    <div class="flex items-center justify-between gap-2 flex-wrap">
+      <h2 class="sec-title">🌐 Web en vivo</h2>
+      <div class="flex items-center gap-2 flex-wrap">
+        <div id="webTabs" class="flex gap-2 flex-wrap"></div>
+        <button id="webFull" class="btn btn-ghost text-xs">⛶ Pantalla completa</button>
+      </div>
+    </div>
+    <div class="relative mt-3 rounded-xl overflow-hidden border border-[var(--line)] bg-white" style="height:74vh; min-height:460px">
+      <div id="webPanelLoading" class="absolute inset-0 items-center justify-center gap-2 text-sm text-[var(--muted)]" style="display:none"><span class="lv-spin"></span> Cargando página… si pide credenciales, ingréselas aquí</div>
+      <iframe id="webPanelFrame" title="Web en vivo" allow="fullscreen; clipboard-read; clipboard-write; encrypted-media; geolocation" allowfullscreen></iframe>
+    </div>
+  </section>
+
+<!-- ======================= PANTALLA WEB EN VIVO (usada por el Modo TV) ======================= -->
+  <section id="webSection" class="card col-span-12 p-2">
+    <div class="web-frame-wrap">
+      <div id="tvWebLoading" class="absolute inset-0 items-center justify-center gap-2 text-sm text-[var(--muted)]" style="display:none"><span class="lv-spin"></span> Cargando página… si pide credenciales, ingréselas aquí</div>
+      <iframe id="tvWebFrame" title="Web en vivo TV" allow="fullscreen; clipboard-read; clipboard-write; encrypted-media; geolocation" allowfullscreen></iframe>
+      <span id="tvWebBadge" class="absolute top-2 left-2 chip chip-blue z-[5]">🌐 Web en vivo</span>
+    </div>
+  </section>
+
+<!-- ======================= VISOR WEB EN VIVO (embebido con login) ======================= -->
+<div id="linkViewer">
+  <div class="flex items-center gap-2 sm:gap-3 bg-white border-b border-[var(--line)] px-3 sm:px-4 py-2.5 flex-wrap">
+    <button id="lvBack" class="btn btn-ghost text-sm">← Volver al panel</button>
+    <div class="flex-1 min-w-[180px]">
+      <div id="lvTitle" class="font-bold text-sm text-[var(--blue-dark)] truncate">—</div>
+      <div id="lvUrl" class="text-[11px] text-[var(--muted)] truncate">—</div>
+    </div>
+    <button id="lvReload" class="btn btn-ghost text-sm">↻ Recargar</button>
+    <a id="lvExternal" href="#" target="_blank" rel="noopener" class="btn btn-ghost text-sm">↗ Pestaña nueva</a>
+    <button id="lvClose" class="btn btn-red text-sm">✕ Cerrar</button>
+  </div>
+  <div class="relative flex-1 min-h-0">
+    <div id="lvLoading" class="absolute inset-0 items-center justify-center gap-2 text-sm text-[var(--muted)]" style="display:flex"><span class="lv-spin"></span> Cargando página… si pide credenciales, ingréselas aquí mismo</div>
+    <iframe id="lvFrame" title="Visor web" allow="fullscreen; clipboard-read; clipboard-write; encrypted-media; geolocation" allowfullscreen></iframe>
+  </div>
+</div>
+
+<!-- ======================= CONTROLES MODO TV (CARRUSEL) ======================= -->
+<div id="tvProgress" class="fixed top-0 left-0 h-1 bg-[var(--red)] z-[60] hidden" style="width:0%"></div>
+<div id="tvControls" class="fixed bottom-4 left-1/2 -translate-x-1/2 z-[70] hidden items-center gap-2 bg-white/95 border border-[var(--line)] rounded-full px-3 py-2 shadow-xl">
+  <button id="tvPrev" class="btn btn-ghost !px-3" title="Anterior">◀</button>
+  <button id="tvPlay" class="btn btn-blue !px-3" title="Pausar / Reanudar">⏸</button>
+  <button id="tvNext" class="btn btn-ghost !px-3" title="Siguiente">▶</button>
+  <div id="tvDots" class="flex items-center gap-1.5 px-1"></div>
+  <span id="tvSlideTitle" class="text-xs font-semibold text-[var(--blue-dark)] hidden sm:inline-block pl-2 border-l border-[var(--line)]">—</span>
+  <button id="tvExit" class="btn btn-red !py-1 !px-2.5 text-xs" title="Salir del modo TV">✕ Salir</button>
+</div>
+
+/* ============ ARRANQUE ============ */
+renderHeaderLogo();
+renderSections();
+renderBirthdays();
+renderRoomsDay();
+renderVitalera();
+renderLinks();
+renderWebPanel();
+renderNews();
+renderTvToggles();
+cloudBoot();
+</script>
+</body>
+</html>
